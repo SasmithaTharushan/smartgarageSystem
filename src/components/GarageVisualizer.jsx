@@ -1,9 +1,10 @@
 import React from 'react';
+import { isDoorOpen as doorIsOpen } from '../lib/garage';
 import { ShieldCheck, ShieldAlert, Car, Fan, Lightbulb, Lock, Unlock } from 'lucide-react';
 
 export const GarageVisualizer = ({ telemetry, onToggleDoor }) => {
-  const isDoorOpen = String(telemetry.doorStatus).toUpperCase() === 'OPEN' || String(telemetry.doorStatus).toUpperCase() === 'ON';
-  const isHazard = telemetry.smokeStatus === 'DANGER' || telemetry.coStatus === 'DANGER';
+  const isDoorOpen = doorIsOpen({ door: telemetry.doorStatus, servoState: telemetry.servoState });
+  const isHazard = telemetry.hazard;
   const isMotion = Boolean(telemetry.motionDetected);
 
   return (
@@ -12,7 +13,7 @@ export const GarageVisualizer = ({ telemetry, onToggleDoor }) => {
         <div>
           <h3 className="card-title">Garage Bay Controller</h3>
           <p className="card-subtitle">
-            {isMotion ? 'Vehicle / Motion Active' : 'Bay Ready • Secure'}
+            {isMotion ? 'Vehicle / Motion Active' : isDoorOpen ? 'Door open' : 'Door closed'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -22,7 +23,7 @@ export const GarageVisualizer = ({ telemetry, onToggleDoor }) => {
             </span>
           ) : (
             <span className="metric-status-badge normal">
-              <ShieldCheck size={12} /> SECURED
+              <ShieldCheck size={12} /> NO GAS HAZARD
             </span>
           )}
         </div>

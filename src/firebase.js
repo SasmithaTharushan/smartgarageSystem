@@ -1,30 +1,26 @@
-import { initializeApp, getApps } from "firebase/app";
-import { getDatabase, ref, onValue, set } from "firebase/database";
+import { initializeApp, getApps } from 'firebase/app';
+import { getDatabase, ref, onValue, set } from 'firebase/database';
 
-// Secure Firebase configuration using environment variables
-// Falls back gracefully if running in offline/demo mode on Vercel
-const firebaseConfig = {
-    apiKey: process.env.REACT_APP_FIREBASE_API_KEY || "AIzaSyDe-iO0mkEAAKVZzOMqr3PR0qbbU6MV2H4",
-    authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN || "smart-garage-b4c5e.firebaseapp.com",
-    databaseURL: process.env.REACT_APP_FIREBASE_DATABASE_URL || "https://smart-garage-b4c5e-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID || "smart-garage-b4c5e",
-    storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET || "smart-garage-b4c5e.firebasestorage.app",
-    messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID || "1084290463431",
-    appId: process.env.REACT_APP_FIREBASE_APP_ID || "1:1084290463431:web:8e90771b610f619754b0e2"
+// Live mode needs your own project's settings (see .env.example). Nothing is built in,
+// so a copy of this app can never reach someone else's garage by default.
+const env = import.meta.env;
+const config = {
+  apiKey: env.REACT_APP_FIREBASE_API_KEY,
+  authDomain: env.REACT_APP_FIREBASE_AUTH_DOMAIN,
+  databaseURL: env.REACT_APP_FIREBASE_DATABASE_URL,
+  projectId: env.REACT_APP_FIREBASE_PROJECT_ID,
+  storageBucket: env.REACT_APP_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
+  appId: env.REACT_APP_FIREBASE_APP_ID,
 };
 
-let app = null;
 let db = null;
-
-try {
-    if (!getApps().length) {
-        app = initializeApp(firebaseConfig);
-    } else {
-        app = getApps()[0];
-    }
-    db = getDatabase(app);
-} catch (error) {
-    console.warn("Firebase initialization skipped or failed (running in offline simulation mode):", error.message);
+if (config.apiKey && config.databaseURL) {
+  try {
+    db = getDatabase(getApps()[0] || initializeApp(config));
+  } catch (error) {
+    console.warn('Firebase could not start:', error.message);
+  }
 }
 
 export { db, ref, onValue, set };

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, Plus, Calendar, Gauge } from 'lucide-react';
+import { serviceState, loadSaved, save } from '../lib/garage';
 
 const DEFAULT_VEHICLE = {
   make: 'Tesla',
@@ -17,15 +18,9 @@ const DEFAULT_TASKS = [
 ];
 
 export const VehicleManager = () => {
-  const [vehicle, setVehicle] = useState(() => {
-    const saved = localStorage.getItem('garage_vehicle');
-    return saved ? JSON.parse(saved) : DEFAULT_VEHICLE;
-  });
-
-  const [tasks, setTasks] = useState(() => {
-    const saved = localStorage.getItem('garage_tasks');
-    return saved ? JSON.parse(saved) : DEFAULT_TASKS;
-  });
+  const [vehicle, setVehicle] = useState(() => loadSaved('garage_vehicle', DEFAULT_VEHICLE));
+  const [tasks, setTasks] = useState(() => loadSaved('garage_tasks', DEFAULT_TASKS));
+  const [lastDone, setLastDone] = useState(null);
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -33,11 +28,11 @@ export const VehicleManager = () => {
   const [newDueDate, setNewDueDate] = useState('');
 
   useEffect(() => {
-    localStorage.setItem('garage_vehicle', JSON.stringify(vehicle));
+    save('garage_vehicle', vehicle);
   }, [vehicle]);
 
   useEffect(() => {
-    localStorage.setItem('garage_tasks', JSON.stringify(tasks));
+    save('garage_tasks', tasks);
   }, [tasks]);
 
   const handleUpdateOdo = (e) => {
@@ -48,6 +43,7 @@ export const VehicleManager = () => {
   };
 
   const handleCompleteTask = (id) => {
+    setLastDone(tasks.find((t) => t.id === id));
     setTasks((prev) => prev.filter((t) => t.id !== id));
   };
 
@@ -59,7 +55,7 @@ export const VehicleManager = () => {
       id: Date.now(),
       title: newTitle.trim(),
       dueKm: newDueKm ? parseInt(newDueKm, 10) : null,
-      dueDate: newDueDate || '2027-12-31',
+      dueDate: newDueDate || null,
       category: 'General'
     };
 
@@ -88,6 +84,7 @@ export const VehicleManager = () => {
             <Gauge size={18} style={{ color: '#38bdf8' }} />
             <input
               type="number"
+              aria-label="Current odometer in kilometres"
               value={vehicle.odometer}
               onChange={handleUpdateOdo}
               className="odometer-val"
@@ -124,11 +121,20 @@ export const VehicleManager = () => {
         </button>
       </div>
 
+      {lastDone && (
+        <p role="status" className="task-meta">
+          Marked “{lastDone.title}” done.{' '}
+          <button type="button" className="sim-action-btn" onClick={() => { setTasks((prev) => [...prev, lastDone]); setLastDone(null); }}>
+            Undo
+          </button>
+        </p>
+      )}
+
       {/* Tasks List */}
       <div className="service-tasks-list">
         {tasks.map((task) => {
           const kmRemaining = task.dueKm ? task.dueKm - vehicle.odometer : null;
-          const isUrgent = kmRemaining !== null && kmRemaining <= 1500;
+          const state = serviceState(task, vehicle.odometer);
 
           return (
             <div key={task.id} className="service-task-card">
@@ -144,21 +150,16 @@ export const VehicleManager = () => {
                     </span>
                   )}
                   <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Calendar size={13} /> {task.dueDate}
+                    <Calendar size={13} /> {task.dueDate || 'No date'}
                   </span>
                 </div>
               </div>
 
               <div className="task-bottom">
-                {kmRemaining !== null ? (
-                  <span
-                    className={`metric-status-badge ${isUrgent ? 'alert' : 'normal'}`}
-                  >
-                    {kmRemaining > 0 ? `${kmRemaining.toLocaleString()} km remaining` : 'Overdue!'}
-                  </span>
-                ) : (
-                  <span className="metric-status-badge normal">Scheduled</span>
-                )}
+                <span className={`metric-status-badge ${state === 'ok' ? 'normal' : 'alert'}`}>
+                  {{ overdue: 'Overdue', soon: 'Due soon', ok: 'On track' }[state]}
+                  {kmRemaining > 0 ? ` · ${kmRemaining.toLocaleString()} km left` : ''}
+                </span>
 
                 <button
                   onClick={() => handleCompleteTask(task.id)}
@@ -201,10 +202,11 @@ export const VehicleManager = () => {
             </h3>
             <form onSubmit={handleAddTask} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
+                <label htmlFor="task-title" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
                   Task Title
                 </label>
                 <input
+                  id="task-title"
                   type="text"
                   placeholder="e.g. Brake Pad Replacement"
                   value={newTitle}
@@ -223,10 +225,11 @@ export const VehicleManager = () => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
+                <label htmlFor="task-km" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
                   Due at Odometer (KM, Optional)
                 </label>
                 <input
+                  id="task-km"
                   type="number"
                   placeholder="e.g. 50000"
                   value={newDueKm}
@@ -244,10 +247,11 @@ export const VehicleManager = () => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
+                <label htmlFor="task-date" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
                   Target Due Date
                 </label>
                 <input
+                  id="task-date"
                   type="date"
                   value={newDueDate}
                   onChange={(e) => setNewDueDate(e.target.value)}

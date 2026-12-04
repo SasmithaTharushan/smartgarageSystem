@@ -11,6 +11,7 @@ export const AuditLog = ({ logs }) => {
         </h3>
       </div>
 
+      <div style={{ overflowX: 'auto' }}>
       <table className="audit-table">
         <thead>
           <tr>
@@ -45,6 +46,7 @@ export const AuditLog = ({ logs }) => {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 };

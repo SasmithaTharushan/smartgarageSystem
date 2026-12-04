@@ -67,9 +67,15 @@ flowchart TD
 
 ---
 
+### Securing live mode
+
+Anyone who can write to your database can operate your garage. `database.rules.json` allows only signed-in users. This web app has no sign-in yet, so publish those rules and keep live mode off on public copies until sign-in is added. Your ESP32 firmware must also authenticate.
+
+---
+
 ## 💻 Tech Stack
 
-- **Frontend**: React 19, Modern CSS Glassmorphism, Lucide Icons
+- **Frontend**: React 19, Vite, Modern CSS Glassmorphism, Lucide Icons
 - **Cloud & Telemetry**: Firebase Realtime Database
 - **Storage**: Client-side `localStorage` cache with offline fallback
 - **Hosting**: Optimized for instant deployment on [Vercel](https://vercel.com)
@@ -99,7 +105,7 @@ flowchart TD
    ```bash
    cp .env.example .env
    ```
-   *Note: If omitted, GarageOS automatically defaults to the interactive simulation mode without errors.*
+   *Note: without these settings only the demo sandbox works. Live mode has no built-in database.*
 
 4. Launch local development server:
    ```bash
