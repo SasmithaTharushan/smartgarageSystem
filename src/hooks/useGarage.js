@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { db, ref, onValue, set } from '../firebase';
+import { db, ref, onValue, set, watchUser, signIn, signOutUser } from '../firebase';
 import { SAFE_READINGS, PATHS, addSample, isDoorOpen } from '../lib/garage';
 
 const INITIAL_LOGS = [
@@ -42,7 +42,10 @@ export function useGarage() {
   const [alert, setAlert] = useState(null);
   const [connected, setConnected] = useState(false);
   const nextId = useRef(INITIAL_LOGS.length);
+  const [user, setUser] = useState(null);
   const live = mode === 'live';
+
+  useEffect(() => watchUser(setUser), []);
 
   const apply = (changes) => {
     setReadings((r) => ({ ...r, ...changes }));
@@ -68,7 +71,7 @@ export function useGarage() {
   };
 
   useEffect(() => {
-    if (!live || !db) return undefined;
+    if (!live || !db || !user) return undefined;
     const stop = [onValue(ref(db, '.info/connected'), (s) => setConnected(s.val() === true))];
     for (const [key, path] of Object.entries(PATHS)) {
       stop.push(onValue(
@@ -77,29 +80,47 @@ export function useGarage() {
         () => setAlert({ title: 'Cannot read live data', desc: 'The database refused access. Check its security rules.' }),
       ));
     }
-    return () => stop.forEach((unsubscribe) => unsubscribe());
-  }, [live]);
+    return () => {
+      stop.forEach((unsubscribe) => unsubscribe());
+      setConnected(false);
+    };
+  }, [live, user]);
+
+  const signOut = async () => {
+    await signOutUser();
+    switchMode('simulation');
+  };
 
   const send = (changes) => {
-    if (!live) return apply(changes);
-    if (!db) return setAlert({ title: 'Not connected', desc: 'Live mode is not configured, so nothing was sent.' });
+    if (!live) {
+      apply(changes);
+      return true;
+    }
+    if (!db) {
+      setAlert({ title: 'Not connected', desc: 'Live mode is not configured, so nothing was sent.' });
+      return false;
+    }
+    if (!user) {
+      setAlert({ title: 'Sign in first', desc: 'Nothing was sent.' });
+      return false;
+    }
     for (const [key, value] of Object.entries(changes)) {
       set(ref(db, PATHS[key]), value).catch(() =>
         setAlert({ title: 'Command failed', desc: 'The database did not accept that change.' }));
     }
-    return undefined;
+    return true;
   };
 
   const toggleDoor = () => {
     const open = isDoorOpen(readings);
     if (live && !window.confirm(open ? 'Close and lock the real garage door?' : 'Open and unlock the real garage door?')) return;
-    send({ door: open ? 'CLOSED' : 'OPEN', servoState: open ? 'LOCKED' : 'UNLOCKED' });
+    if (!send({ door: open ? 'CLOSED' : 'OPEN', servoState: open ? 'LOCKED' : 'UNLOCKED' })) return;
     addLog(open ? 'Garage Door Closed & Locked' : 'Garage Door Opened', 'REMOTE_APP', 'Dashboard Web App', 'SUCCESS');
   };
 
   const toggleActuator = (key) => {
     const next = readings[key] === 'ON' ? 'OFF' : 'ON';
-    send({ [key]: next });
+    if (!send({ [key]: next })) return;
     addLog(`${ACTUATORS[key]} turned ${next}`, 'MANUAL_OVERRIDE', 'Web Dashboard', 'NORMAL');
   };
 
@@ -112,7 +133,7 @@ export function useGarage() {
   };
 
   return {
-    mode, switchMode, configured: Boolean(db), connected, readings, history, logs,
+    mode, switchMode, configured: Boolean(db), connected, user, signIn, signOut, readings, history, logs,
     alert, dismissAlert: () => setAlert(null), toggleDoor, toggleActuator, trigger,
   };
 }

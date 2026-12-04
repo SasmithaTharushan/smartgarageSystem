@@ -6,6 +6,7 @@ import './style.css';
 import { MetricCard } from './components/MetricCard';
 import { GarageVisualizer } from './components/GarageVisualizer';
 import { SimulationBar } from './components/SimulationBar';
+import { SignIn } from './components/SignIn';
 import { VehicleManager } from './components/VehicleManager';
 import { AuditLog } from './components/AuditLog';
 import {
@@ -27,10 +28,11 @@ import {
 
 const App = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const { mode, switchMode, configured, connected, readings, history, logs, alert, dismissAlert, toggleDoor, toggleActuator, trigger } = useGarage();
+  const { mode, switchMode, configured, connected, user, signIn, signOut, readings, history, logs, alert, dismissAlert, toggleDoor, toggleActuator, trigger } = useGarage();
   const { gasLevel, gasStatus, mq7, mq7status, humidity, temperature, door, servoState, fan, light, pump, pir, rfidid, rfidstatus, water } = readings;
   const status = mode === 'simulation' ? 'Demo Sandbox Active'
     : !configured ? 'Live mode not configured'
+    : !user ? 'Sign in required'
     : connected ? 'Database connected' : 'Connecting…';
 
   return (
@@ -73,6 +75,10 @@ const App = () => {
             <span className="status-dot" />
             <span>{status}</span>
           </div>
+
+          {user && (
+            <button className="sim-action-btn" onClick={signOut}>Sign out</button>
+          )}
         </div>
       </header>
 
@@ -95,6 +101,8 @@ const App = () => {
           </button>
         </div>
       )}
+
+      {mode === 'live' && configured && !user && <SignIn onSignIn={signIn} />}
 
       {/* Navigation Tabs */}
       <nav className="tabs-nav">

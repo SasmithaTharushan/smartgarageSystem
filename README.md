@@ -69,7 +69,13 @@ flowchart TD
 
 ### Securing live mode
 
-Anyone who can write to your database can operate your garage. `database.rules.json` allows only signed-in users. This web app has no sign-in yet, so publish those rules and keep live mode off on public copies until sign-in is added. Your ESP32 firmware must also authenticate.
+Anyone who can write to your database can operate your garage. Live mode asks you to sign in. In the Firebase console, turn on Email/Password sign-in, add your own user, and limit the database rules to that user's UID (replace `YOUR_UID`):
+
+```json
+{ "rules": { ".read": "auth.uid === 'YOUR_UID'", ".write": "auth.uid === 'YOUR_UID'" } }
+```
+
+`database.rules.json` allows any signed-in user, which is only safe while nobody else can create an account. Your ESP32 firmware must also authenticate, and its UID has to be allowed by the rules.
 
 ---
 
