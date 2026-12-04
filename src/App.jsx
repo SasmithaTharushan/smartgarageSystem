@@ -6,6 +6,7 @@ import './style.css';
 import { MetricCard } from './components/MetricCard';
 import { GarageVisualizer } from './components/GarageVisualizer';
 import { SimulationBar } from './components/SimulationBar';
+import { DemoTour } from './components/DemoTour';
 import { SignIn } from './components/SignIn';
 import { VehicleManager } from './components/VehicleManager';
 import { AuditLog } from './components/AuditLog';
@@ -71,7 +72,7 @@ const App = () => {
             </button>
           </div>
 
-          <div className="status-pill">
+          <div className="status-pill" role="status">
             <span className="status-dot" />
             <span>{status}</span>
           </div>
@@ -101,6 +102,8 @@ const App = () => {
           </button>
         </div>
       )}
+
+      {mode === 'simulation' && <DemoTour />}
 
       {mode === 'live' && configured && !user && <SignIn onSignIn={signIn} />}
 

@@ -4,11 +4,11 @@ export const MetricCard = ({ label, value, unit, status, statusType = 'normal', 
   const isAlert = statusType === 'danger' || statusType === 'warning';
 
   return (
-    <div className={`metric-card ${isAlert ? statusType : ''}`}>
+    <div role="group" aria-label={label} className={`metric-card ${isAlert ? statusType : ''}`}>
       <div className="metric-top">
         <span className="metric-label">{label}</span>
         {Icon && (
-          <div className="metric-icon-wrap">
+          <div className="metric-icon-wrap" aria-hidden="true">
             <Icon size={18} />
           </div>
         )}
